@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Monguno Precision Agriculture · Digital Twin</title>
+<link rel="stylesheet" href="/static/style.css" />
+</head>
+<body class="viz-root">
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <div>
+      <h1>Monguno Precision Agriculture</h1>
+      <p class="brand-sub">Bidirectional digital twin &middot; Field 1 &middot; Tomato</p>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <div class="clock">
+      <span class="clock-label">Simulated time</span>
+      <span class="clock-value" id="sim-clock">&mdash;</span>
+    </div>
+    <div class="gate-badge" id="gate-badge" data-state="nominal">
+      <span class="gate-icon" aria-hidden="true">&#9679;</span>
+      <span class="gate-text">Gate nominal</span>
+    </div>
+  </div>
+</header>
+
+<div class="control-strip">
+  <button id="btn-play" class="btn btn-primary" aria-label="Start replay">
+    <span class="btn-icon" aria-hidden="true">&#9654;</span><span id="play-label">Run live</span>
+  </button>
+  <button id="btn-step" class="btn">Step</button>
+  <button id="btn-reset" class="btn">Reset</button>
+  <label class="speed">
+    <span>Speed</span>
+    <select id="speed">
+      <option value="1">1 step / 1.0 s</option>
+      <option value="4" selected>4 steps / 1.0 s</option>
+      <option value="12">12 steps / 1.0 s</option>
+      <option value="48">48 steps / 1.0 s</option>
+    </select>
+  </label>
+  <label class="scrub">
+    <span>Telemetry cursor</span>
+    <input type="range" id="cursor" min="0" max="8639" value="96" />
+    <span class="scrub-value" id="cursor-value">96 / 8639</span>
+  </label>
+  <label class="toggle">
+    <input type="checkbox" id="auto-actuate" checked />
+    <span>Automated actuation</span>
+  </label>
+</div>
+
+<main class="grid">
+
+  <!-- ------------------------------------------------ 3D twin ---- -->
+  <section class="card card-twin">
+    <div class="card-head">
+      <div>
+        <h2>Living mirror &middot; 3D crop field</h2>
+        <p class="card-sub">Sanitised telemetry drives crop vigour, root-zone moisture and actuator conduits</p>
+      </div>
+      <div class="twin-legend">
+        <span class="lg"><i class="sw sw-healthy"></i>Vigorous</span>
+        <span class="lg"><i class="sw sw-deficient"></i>Nutrient deficient</span>
+        <span class="lg"><i class="sw sw-dry"></i>Moisture stress</span>
+        <span class="lg"><i class="sw sw-fault"></i>Sensor fault</span>
+      </div>
+    </div>
+    <div class="viewport" id="viewport">
+      <canvas id="twin-canvas"></canvas>
+      <div class="vp-overlay">
+        <div class="vp-chip" id="vp-state">Irrigation idle &middot; Fertigation idle</div>
+        <div class="vp-chip vp-chip-warn" id="vp-fault" hidden>Anomaly gate latched &mdash; actuation paused</div>
+      </div>
+      <div class="vp-hint">Drag to orbit &middot; scroll to zoom</div>
+    </div>
+  </section>
+
+  <!-- ------------------------------------------------ telemetry ---- -->
+  <section class="card card-telemetry">
+    <div class="card-head">
+      <div>
+        <h2>Root-zone telemetry</h2>
+        <p class="card-sub">DHT stream + RS485 multi-probe array</p>
+      </div>
+    </div>
+
+    <div class="hero">
+      <span class="hero-label">Soil moisture (volumetric water content)</span>
+      <span class="hero-value" id="m-hero">&mdash;</span>
+      <span class="hero-unit">% VWC</span>
+      <div class="meter" role="img" aria-label="Soil moisture against irrigation trigger">
+        <div class="meter-fill" id="m-meter"></div>
+        <div class="meter-track-mark" title="Irrigation trigger 22%"></div>
+      </div>
+    </div>
+
+    <div class="tiles">
+      <div class="tile">
+        <span class="tile-label">Electrical conductivity</span>
+        <span class="tile-value" id="m-ec">&mdash;</span>
+        <span class="tile-note" id="m-ec-note">dS/m</span>
+      </div>
+      <div class="tile">
+        <span class="tile-label">Soil pH</span>
+        <span class="tile-value" id="m-ph">&mdash;</span>
+        <span class="tile-note" id="m-ph-note">&nbsp;</span>
+      </div>
+      <div class="tile">
+        <span class="tile-label">Ambient temperature</span>
+        <span class="tile-value" id="m-temp">&mdash;</span>
+        <span class="tile-note">&deg;C &middot; DHT</span>
+      </div>
+      <div class="tile">
+        <span class="tile-label">Relative humidity</span>
+        <span class="tile-value" id="m-rh">&mdash;</span>
+        <span class="tile-note">% &middot; DHT</span>
+      </div>
+      <div class="tile">
+        <span class="tile-label">Soil temperature</span>
+        <span class="tile-value" id="m-st">&mdash;</span>
+        <span class="tile-note">&deg;C &middot; probe</span>
+      </div>
+      <div class="tile">
+        <span class="tile-label">Isolation Forest alarm</span>
+        <span class="tile-value" id="m-alarm">&mdash;</span>
+        <span class="tile-note" id="m-alarm-note">score</span>
+      </div>
+    </div>
+
+    <div class="decisions">
+      <div class="decision" id="d-fertigation">
+        <div class="decision-head">
+          <span class="decision-title">Fertigation logic array</span>
+          <span class="decision-state" id="d-fert-state">&mdash;</span>
+        </div>
+        <p class="decision-reason" id="d-fert-reason">&nbsp;</p>
+      </div>
+      <div class="decision" id="d-irrigation">
+        <div class="decision-head">
+          <span class="decision-title">Irrigation controller</span>
+          <span class="decision-state" id="d-irr-state">&mdash;</span>
+        </div>
+        <p class="decision-reason" id="d-irr-reason">&nbsp;</p>
+      </div>
+    </div>
+
+    <div class="actuators">
+      <h3>Actuator execution</h3>
+      <div class="actuator-row">
+        <button id="btn-irrigate" class="btn btn-actuate">Energise solenoid</button>
+        <button id="btn-fertigate" class="btn btn-actuate">Dispense nutrients</button>
+      </div>
+      <div class="mqtt-log" id="mqtt-log">
+        <span class="mqtt-empty">No control packets published yet.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ------------------------------------------------ forecast ---- -->
+  <section class="card card-forecast">
+    <div class="card-head">
+      <div>
+        <h2>24-hour soil moisture projection</h2>
+        <p class="card-sub">LSTM forecaster &middot; recursive rollout over observed weather</p>
+      </div>
+      <button id="btn-forecast" class="btn btn-quiet">Refresh</button>
+    </div>
+    <figure class="chart-figure">
+      <div class="chart-host" id="forecast-chart"></div>
+      <figcaption class="chart-caption">
+        Predicted root-zone moisture for the next 24 hours. The reference line marks the
+        22% VWC irrigation trigger; a projection crossing it means the crop reaches
+        moisture-depletion stress.
+        <button class="linkish" data-table-toggle="forecast-table">Show data table</button>
+      </figcaption>
+    </figure>
+    <div class="table-wrap" id="forecast-table" hidden></div>
+  </section>
+
+  <!-- ------------------------------------------------ what-if ---- -->
+  <section class="card card-whatif">
+    <div class="card-head">
+      <div>
+        <h2>What-if simulation engine</h2>
+        <p class="card-sub">Virtual-to-physical: hypothetical climate pushed through the trained LSTM</p>
+      </div>
+    </div>
+
+    <div class="whatif-controls">
+      <label class="field">
+        <span>Ambient temperature shift</span>
+        <span class="field-row">
+          <input type="range" id="w-temp" min="-6" max="14" step="0.5" value="0" />
+          <output id="w-temp-out">+0.0 &deg;C</output>
+        </span>
+      </label>
+      <label class="field">
+        <span>Humidity shift</span>
+        <span class="field-row">
+          <input type="range" id="w-hum" min="-25" max="15" step="1" value="0" />
+          <output id="w-hum-out">+0 %</output>
+        </span>
+      </label>
+      <label class="toggle toggle-inline">
+        <input type="checkbox" id="w-pre" />
+        <span>Pre-irrigate now (+12% VWC)</span>
+      </label>
+      <button id="btn-whatif" class="btn btn-primary">Run simulation</button>
+    </div>
+
+    <figure class="chart-figure">
+      <div class="chart-legend" id="whatif-legend"></div>
+      <div class="chart-host" id="whatif-chart"></div>
+      <figcaption class="chart-caption">
+        Baseline rollout uses the observed weather; the scenario rollout substitutes the
+        hypothetical climate you set. The gap between the two lines is the moisture the
+        crop stands to lose.
+        <button class="linkish" data-table-toggle="whatif-table">Show data table</button>
+      </figcaption>
+    </figure>
+    <div class="table-wrap" id="whatif-table" hidden></div>
+  </section>
+
+  <!-- ------------------------------------------------ events ---- -->
+  <section class="card card-events">
+    <div class="card-head">
+      <div>
+        <h2>System event log</h2>
+        <p class="card-sub">Gate trips, automation decisions and actuator packets</p>
+      </div>
+    </div>
+    <ul class="events" id="events">
+      <li class="event-empty">No events yet.</li>
+    </ul>
+  </section>
+
+</main>
+
+<script src="/static/vendor/three.min.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

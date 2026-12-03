@@ -1,0 +1,20 @@
+# Monguno precision-agriculture v2 - runtime dependencies
+#
+# Versions are pinned to the ones the v2 pipeline was trained and verified
+# against on Windows / Python 3.11.
+#
+# torch is CPU-only here: the LSTM fits in section 9 are small (a few thousand
+# 192-step windows) and the target machine has no GPU.
+#
+# paho-mqtt is optional. When it is absent the actuator pipeline degrades to an
+# in-process journal so the digital twin and the test suite still run offline.
+
+pandas==3.0.5
+numpy==2.4.6
+scikit-learn==1.9.1
+torch==2.14.0
+joblib==1.6.0
+pydantic==2.13.4
+fastapi==0.141.1
+uvicorn==0.52.4
+pytest==9.1.1

@@ -1,0 +1,220 @@
+{
+  "dataset": {
+    "rows": 8640,
+    "usable_samples": 8257,
+    "dropped": 383,
+    "anomaly_flagged_rows": 163,
+    "history_rows_held_at_last_known_good": 163,
+    "dropped_faulty_endpoint": 323,
+    "dropped_before_first_dose": 0,
+    "dose_events": 109,
+    "target_column_check": {
+      "target_offset_steps": 12,
+      "rows_compared": 8628,
+      "max_abs_difference": 0.0,
+      "matches_shifted_ec": true
+    },
+    "dose_clock_check": {
+      "dose_events": 114,
+      "events_with_clock_reset_to_zero": 114,
+      "non_event_rows": 8508,
+      "non_event_rows_following_the_15_min_ladder": 8508,
+      "max_published_tsl_hours": 26.25
+    }
+  },
+  "split": {
+    "scheme": "chronological 70/15/15 with 3 h embargo",
+    "train_rows": 5751,
+    "val_rows": 1240,
+    "test_rows": 1220,
+    "train_end_index": 6048,
+    "val_end_index": 7344,
+    "embargo_steps": 12,
+    "embargo_hours": 3
+  },
+  "val_metrics": {
+    "model_two_stage": {
+      "rmse": 0.05732,
+      "mae": 0.02398,
+      "r2": -0.87219
+    },
+    "model_single_stage": {
+      "rmse": 0.02631,
+      "mae": 0.01833,
+      "r2": 0.60572
+    }
+  },
+  "test_metrics": {
+    "model_two_stage": {
+      "rmse": 0.06029,
+      "mae": 0.03016,
+      "r2": 0.21213
+    },
+    "model_single_stage": {
+      "rmse": 0.03142,
+      "mae": 0.02485,
+      "r2": 0.78607
+    },
+    "persistence_ec_now": {
+      "rmse": 0.04416,
+      "mae": 0.02983,
+      "r2": 0.57739
+    },
+    "linear_ridge_single_stage": {
+      "rmse": 0.03056,
+      "mae": 0.02065,
+      "r2": 0.79764
+    },
+    "baseline_stage_only": {
+      "rmse": 0.03304,
+      "mae": 0.02591,
+      "r2": 0.76341
+    }
+  },
+  "test_metrics_dose_events": {
+    "events": 15,
+    "model_two_stage": {
+      "rmse": 0.46282,
+      "mae": 0.42076,
+      "r2": -51.3736
+    },
+    "model_single_stage": {
+      "rmse": 0.05482,
+      "mae": 0.04785,
+      "r2": 0.26513
+    },
+    "persistence_ec_now": {
+      "rmse": 0.10679,
+      "mae": 0.09893,
+      "r2": -1.78849
+    }
+  },
+  "dose_response_calibration": {
+    "events": 15,
+    "mean_residual_dS_m": 0.42076,
+    "mean_absolute_residual_dS_m": 0.42076,
+    "mean_model_slope_dS_m_per_ml": -0.033258,
+    "min_model_slope_dS_m_per_ml": -0.03462
+  },
+  "dose_recovery": {
+    "events": 15,
+    "mean_absolute_recovery_error_ml": 10.548,
+    "median_absolute_recovery_error_ml": 10.31,
+    "recovery_slope": -0.034,
+    "recovery_correlation": -0.3883,
+    "mean_applied_ml": 10.698,
+    "mean_recovered_ml": 0.15
+  },
+  "simulator_conversion": {
+    "events": 15,
+    "dS_m_per_ml": 0.00911,
+    "ml_per_dS_m": 109.82,
+    "intercept": 0.00151
+  },
+  "controller_comparison": {
+    "target_ec": 1.5,
+    "test_rows": 1220,
+    "rule": {
+      "proposed_dose_rate": 1.0,
+      "mean_dose_ml_when_dosed": 1.592,
+      "max_dose_ml": 2.02
+    },
+    "model": {
+      "proposed_dose_rate": 1.0,
+      "achievable_rate": 0.0,
+      "mean_dose_ml_when_dosed": 17.0,
+      "max_dose_ml": 17.0
+    },
+    "at_simulator_dose_events": {
+      "events": 15,
+      "mean_applied_ml": 10.698,
+      "mean_rule_ml": 1.754,
+      "mean_model_ml": 17.0
+    }
+  },
+  "reachability": {
+    "target_ec": 1.5,
+    "dose_limit_ml": [
+      3.0,
+      17.0
+    ],
+    "mean_ec_without_dosing": 1.1144,
+    "mean_ec_at_max_dose": 0.5457,
+    "best_ceiling_across_rows": 0.7449,
+    "fraction_reaching_target": 0.0
+  },
+  "model": {
+    "name": "fertigation_v1",
+    "strategy_section": "2C (learned variant)",
+    "trained_on": "data/fertv2/monguno_fertigation_synthetic_v2.csv",
+    "target": "EC_After_3H (root-zone EC 3 h ahead)",
+    "target_offset_steps": 12,
+    "architecture": "two stage: baseline(state) + increment(state, dose)",
+    "baseline_estimator": "HistGradientBoostingRegressor",
+    "increment_estimator": "Ridge",
+    "increment_selection": {
+      "selected": "dose_and_interactions_ridge",
+      "cv_mean_absolute_increment_error_dS_m": {
+        "dose_only": 0.016344,
+        "dose_and_interactions_ridge": 0.016267,
+        "dose_and_interactions_ols": 0.016344,
+        "dose_with_intercept_ols": 0.016405
+      },
+      "folds": 5,
+      "fold_scheme": "contiguous blocks of the dose events"
+    },
+    "increment_centers": {
+      "soil_temp": 26.282764258848044,
+      "ph": 6.0620503947368425,
+      "ec": 1.1475830263157893
+    },
+    "history_steps": 49,
+    "n_features": 30,
+    "feature_names": [
+      "ec_now",
+      "ph_now",
+      "soil_temp_now",
+      "soil_moisture_now",
+      "ambient_temp_now",
+      "ambient_humidity_now",
+      "irrigation_state",
+      "hour_sin",
+      "hour_cos",
+      "candidate_dose_ml",
+      "dose_event",
+      "tsld_hours",
+      "ec_lag_1",
+      "ec_lag_3",
+      "ec_lag_6",
+      "ec_lag_12",
+      "ec_lag_24",
+      "ec_lag_48",
+      "ec_roll_12_mean",
+      "ec_roll_12_std",
+      "ec_roll_48_mean",
+      "ec_roll_48_std",
+      "ec_delta_3h",
+      "ec_delta_12h",
+      "soil_temp_lag_6",
+      "soil_temp_lag_24",
+      "soil_moisture_lag_24",
+      "ambient_temp_lag_24",
+      "ambient_humidity_lag_24",
+      "ph_lag_6"
+    ],
+    "dose_support_min": 3.1,
+    "dose_support_max": 16.6,
+    "dose_limit_ml": [
+      3.0,
+      17.0
+    ],
+    "ec_target_dS_m": 1.5,
+    "ec_band_dS_m": [
+      1.2,
+      1.8
+    ],
+    "model_implied_dS_m_per_ml": -0.03272,
+    "model_implied_ml_per_dS_m": null,
+    "seed": 42
+  }
+}

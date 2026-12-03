@@ -1,0 +1,43 @@
+{
+  "rows": 8640,
+  "labelled_anomalies": 163,
+  "flagged_by_gate": 164,
+  "precision": 0.9939,
+  "recall": 1.0,
+  "f1": 0.9969,
+  "confusion": [
+    [
+      8476,
+      1
+    ],
+    [
+      0,
+      163
+    ]
+  ],
+  "false_positive_rate_healthy": 0.000118,
+  "recall_by_fault_type": {
+    "spike": {
+      "instances": 63,
+      "recall": 1.0
+    },
+    "drift": {
+      "instances": 38,
+      "recall": 1.0
+    },
+    "zero": {
+      "instances": 62,
+      "recall": 1.0
+    }
+  },
+  "detached_probe_detection": 0.945,
+  "physical_limits_robust_z": [
+    2.095,
+    2.328,
+    2.837,
+    2.003,
+    2.434,
+    15.491
+  ],
+  "structural_threshold": 0.02655
+}

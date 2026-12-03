@@ -1,0 +1,33 @@
+FERTIGATION DATASET V2 (SYNTHETIC ONLY)
+=====================================
+Source: monguno_precision_agric_data.csv
+Random seed: 20261102
+Sampling: 15 min, 8640 time-ordered rows.
+
+Files:
+- monguno_fertigation_synthetic_v2.csv: full revised data, includes anomaly flags
+- monguno_fertigation_train_clean.csv: 8285 rows after excluding anomalous current/3h target readings and pre-first-dose history
+- generate_fertigation_v2.py: reproducible generation script
+
+New columns:
+- Fertilizer_Dose_mL: hypothetical dispensed amount at THIS row (zero otherwise). A SYNTHETIC ASSUMPTION, not measurement.
+- Time_Since_Last_Dose_Hours: elapsed hours since most recent fertigation event, including 0 at event; blank before first event.
+- EC_After_3H: future EC exactly 12 sampling steps later; empty for final 12 rows. TARGET ONLY, never a feature.
+
+Modified existing columns:
+- Electrical_Conductivity regenerated with a smoothed, lagged dosing response.
+- Soil_pH regenerated to remove original fixed resets, using a smooth synthetic signal.
+- Fertigation_State regenerated with 114 varied application events, each separated by at least 10.5 h.
+- Irrigation_State regenerated as a simple binary event marker (not volume).
+- All other original sensor columns, timestamps, and anomaly flags retained.
+
+Assumptions and limits:
+- Doses are 3-17 mL ONLY as mathematical simulation values; NOT validated field-safe recommendations.
+- EC response peaks after a few hours, decays across about 2 days; response magnitudes and delays are illustrative, not soil chemistry validation.
+- Original moisture, climate, and soil temperature are inherited from synthetic data and may include their own simulation artifacts.
+- No volume measurement is required to log a motor command, but a real system MUST calibrate actual delivered volume.
+- A model trained exclusively on this data learns the simulator, NOT verified plant nutrition or real fertilizer needs.
+- Train on chronological blocks (e.g. first 70% train, next 15% validation, last 15% test), with 3h embargo between splits; never random-split nearby time records.
+- Features may include current six sensors, irrigation/fertigation state, dose, time since dose, and past sensor history. Do not include EC_After_3H in model inputs.
+- At deployment, the model must evaluate candidate doses to forecast resulting EC, with independent dose limits and an agronomically verified EC target.
+- For the cleaner training set, excluding only anomalous endpoints does not guarantee absence of anomalies inside a multi-hour history window; filter those windows during feature engineering.

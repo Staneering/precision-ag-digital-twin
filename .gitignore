@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Environments & secrets - never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*service-account*.json
+
+# OS / tooling
+.DS_Store
+Thumbs.db
+.claude/
+.playwright-mcp/
+
+# Large artifacts
+*.zip
+*.tar.gz
+*.parquet
+*.h5
